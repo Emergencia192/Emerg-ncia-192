@@ -1,12 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const cfg = window.SAMU_CONFIG || {};
-const number = String(cfg.telefoneAlternativo || '').trim();
-if (/^\+55\d{10,11}$/.test(number) && String(cfg.regiao || '').trim()) {
-  $('alternate').disabled = !cfg.validado;
-  $('alternate-text').textContent = cfg.regiao + ' • ' + number;
-  $('alternate').addEventListener('click', () => { if(cfg.validado && navigator.onLine) location.href = 'tel:' + number; });
-}
+const number = String(cfg.telefoneAlternativo || '+5574981437262');
 let message = '';
 $('locate').addEventListener('click', () => {
   $('result').hidden = false; $('details').hidden = true; message = '';
@@ -19,12 +14,13 @@ $('locate').addEventListener('click', () => {
     const accuracy = Math.round(p.coords.accuracy);
     const stamp = new Date(p.timestamp).toLocaleString('pt-BR');
     const url = 'https://www.google.com/maps?q=' + lat + ',' + lon;
-    $('status').textContent = 'Localização obtida neste dispositivo.';
+    $('status').textContent = 'Localização obtida. Toque no botão verde para abrir o WhatsApp com a mensagem pronta.';
     $('coords').textContent = 'Latitude: ' + lat + ' | Longitude: ' + lon;
     $('accuracy').textContent = 'Precisão estimada: ' + accuracy + ' m.' + (accuracy > 100 ? ' Precisão baixa: confirme o endereço.' : '');
     $('stamp').textContent = 'Horário da posição: ' + stamp;
     $('map').href = url;
     message = 'Localização do celular (confirme o local da ocorrência):\nLatitude: ' + lat + '\nLongitude: ' + lon + '\nPrecisão estimada: ' + accuracy + ' m\nHorário: ' + stamp + '\n' + url;
+    $('whatsapp').href = 'https://wa.me/' + number.replace(/\D/g,'') + '?text=' + encodeURIComponent(message);
     $('details').hidden = false;
   }, e => {
     $('locate').disabled = false;
@@ -40,6 +36,6 @@ $('share').addEventListener('click', async () => {
   try { await navigator.share({title:'Localização do celular',text:message}); $('status').textContent = 'Compartilhamento solicitado. Confirme a entrega com o destinatário; o SAMU não foi acionado pelo aplicativo.'; }
   catch(e) { if(e.name !== 'AbortError') $('status').textContent = 'Falha ao compartilhar. Tente copiar a localização.'; }
 });
-function network() { $('network').textContent = navigator.onLine ? '' : 'Sem conexão de dados. O telefone pode funcionar se houver serviço de voz. O GPS pode falhar; mapas e envio podem exigir internet. O contato alternativo pode estar desatualizado.'; $('alternate').disabled = !cfg.validado || !navigator.onLine; }
+function network() { $('network').textContent = navigator.onLine ? '' : 'Sem conexão de dados. O telefone pode funcionar se houver serviço de voz. O GPS pode falhar; mapas e envio podem exigir internet. O WhatsApp pode estar indisponível; confirme o endereço por voz.'; }
 window.addEventListener('online', network); window.addEventListener('offline', network); network();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'}).catch(() => {});
