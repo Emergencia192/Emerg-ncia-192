@@ -14,7 +14,7 @@ $('locate').addEventListener('click', () => {
     const accuracy = Math.round(p.coords.accuracy);
     const stamp = new Date(p.timestamp).toLocaleString('pt-BR');
     const url = 'https://www.google.com/maps?q=' + lat + ',' + lon;
-    $('status').textContent = 'Localização obtida. Toque no botão verde para abrir o WhatsApp com a mensagem pronta.';
+    $('status').textContent = 'Localização obtida. Abrindo o WhatsApp. Se não abrir, toque no botão abaixo. Confirme o envio no WhatsApp.';
     $('coords').textContent = 'Latitude: ' + lat + ' | Longitude: ' + lon;
     $('accuracy').textContent = 'Precisão estimada: ' + accuracy + ' m.' + (accuracy > 100 ? ' Precisão baixa: confirme o endereço.' : '');
     $('stamp').textContent = 'Horário da posição: ' + stamp;
@@ -22,6 +22,12 @@ $('locate').addEventListener('click', () => {
     message = 'Localização do celular (confirme o local da ocorrência):\nLatitude: ' + lat + '\nLongitude: ' + lon + '\nPrecisão estimada: ' + accuracy + ' m\nHorário: ' + stamp + '\n' + url;
     $('whatsapp').href = 'https://wa.me/' + number.replace(/\D/g,'') + '?text=' + encodeURIComponent(message);
     $('details').hidden = false;
+    // A abertura automática pode ser bloqueada pelo navegador após a captura assíncrona.
+    // O link visível continua disponível como alternativa.
+    if (navigator.onLine) {
+      try { window.location.assign($('whatsapp').href); }
+      catch { $('status').textContent = 'Toque no botão abaixo para abrir o WhatsApp.'; }
+    } else { $('status').textContent = 'Localização obtida. Sem internet: copie as coordenadas ou informe-as por telefone.'; }
   }, e => {
     $('locate').disabled = false;
     $('status').textContent = (e.code === 1 ? 'Permissão de localização negada.' : e.code === 3 ? 'Tempo de busca excedido.' : 'Não foi possível obter a posição.') + ' Informe o endereço e pontos de referência à central; não atrase a ligação.';
@@ -30,11 +36,6 @@ $('locate').addEventListener('click', () => {
 $('copy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(message); $('status').textContent = 'Localização copiada; ainda não foi enviada.'; }
   catch { $('status').textContent = 'Não foi possível copiar automaticamente. Selecione as coordenadas na tela.'; }
-});
-$('share').addEventListener('click', async () => {
-  if (!navigator.share) { $('status').textContent = 'Compartilhamento indisponível. Use Copiar localização.'; return; }
-  try { await navigator.share({title:'Localização do celular',text:message}); $('status').textContent = 'Compartilhamento solicitado. Confirme a entrega com o destinatário; o SAMU não foi acionado pelo aplicativo.'; }
-  catch(e) { if(e.name !== 'AbortError') $('status').textContent = 'Falha ao compartilhar. Tente copiar a localização.'; }
 });
 function network() { $('network').textContent = navigator.onLine ? '' : 'Sem conexão de dados. O telefone pode funcionar se houver serviço de voz. O GPS pode falhar; mapas e envio podem exigir internet. O WhatsApp pode estar indisponível; confirme o endereço por voz.'; }
 window.addEventListener('online', network); window.addEventListener('offline', network); network();
